@@ -1,0 +1,58 @@
+# ikun跳舞
+
+微信桌宠插件，by Wlop。版本 1.0.5。
+
+> 本插件以及源码全部开源免费使用，如果付费就是被骗了。
+
+## 功能
+
+- 绿幕抠像 85 帧透明底动画，循环播放跳舞
+- 全屏拖动，可贴任意边缘，位置记忆
+- 二指捏合缩放（0.6x–2.5x），大小记忆
+- 双击变小 / 恢复（不透明）
+- 长按隐藏 10 秒后自动回来
+- 注册进 wcplugins「插件」列表：显示「ikun跳舞 1.0.5」，点击进入二级页开关，默认关闭，拨动实时显隐
+
+## 安装
+
+1. 需要巨魔 TrollStore + TrollFools 注入工具。
+2. 用 TrollFools 把编译好的 `ikunDance.dylib` 注入微信。
+3. 杀掉微信重新打开。
+4. 开关在「我 → 插件 → ikun跳舞」二级页里（需要先注入 wcplugins 插件收纳，开关才会出现在插件列表；没有 wcplugins 时三击桌宠也可开关）。
+5. 卸载：在 TrollFools 里移除注入即可。
+
+适用：iOS 16.1 已验证（arm64 + arm64e 双架构）。
+
+## 编译
+
+源码：`Tweak.m` + `frames.h`（85 帧透明 PNG 内嵌为 C 数组，单个 dylib 无外部依赖）。
+
+用 Theos 工具链或 clang 交叉编译，链接 UIKit / Foundation / CoreGraphics，ldid 签名：
+
+```bash
+export THEOS=~/theos
+SDK=$THEOS/sdks/iPhoneOS16.5.sdk
+TC=$THEOS/toolchain/linux/iphone/bin
+for arch in arm64 arm64e; do
+  $TC/clang -target $arch-apple-ios15.0 -isysroot $SDK \
+    -fobjc-arc -shared -framework UIKit -framework Foundation \
+    -framework CoreGraphics -o ikunDance-$arch.dylib Tweak.m
+done
+$TC/lipo -create ikunDance-arm64.dylib ikunDance-arm64e.dylib -output ikunDance.dylib
+$TC/ldid -S ikunDance.dylib
+```
+
+帧图生成：绿幕视频抽帧（12fps）→ chroma key 抠像 + 去绿边 → 透明 PNG → 转 C 数组写入 `frames.h`。
+
+## 说明
+
+- 桌宠窗口独立悬浮，不 hook 微信页面布局；启动/面容验证阶段不创建窗口，避免白屏卡死。
+- 使用第三方插件有封号风险，后果自负。
+
+## License
+
+MIT
+
+## roothide deb
+
+另提供 roothide 版 deb（`com.wlop.ikundance_1.0.5_iphoneos-arm64e.deb`，Architecture: iphoneos-arm64e），roothide 越狱环境用 Sileo/Zebra 安装，注入微信（com.tencent.xin），帧图内嵌无外部依赖。
