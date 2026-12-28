@@ -15,11 +15,28 @@
 
 ## 安装
 
+### 方式一：巨魔注入 dylib
+
 1. 需要巨魔 TrollStore + TrollFools 注入工具。
 2. 用 TrollFools 把编译好的 `ikunDance.dylib` 注入微信。
 3. 杀掉微信重新打开。
 4. 开关在「我 → 插件 → ikun跳舞」二级页里（需要先注入 wcplugins 插件收纳，开关才会出现在插件列表；没有 wcplugins 时三击桌宠也可开关）。
-5. 卸载：在 TrollFools 里移除注入即可。
+
+### 方式二：越狱打包 deb
+
+越狱环境也可打包成 deb 使用，按环境选对应架构：
+
+- rootless 越狱：`iphoneos-arm64` 版 deb
+- roothide 越狱：`iphoneos-arm64e` 版 deb（如 `com.wlop.ikundance_1.0.5_iphoneos-arm64e.deb`）
+
+1. 把 deb 传到手机，用 Sileo / Zebra / Filza 打开安装。
+2. 杀掉微信重新打开。
+3. 开关同样在「我 → 插件 → ikun跳舞」二级页里（需要 wcplugins 插件收纳；没有 wcplugins 时三击桌宠也可开关）。
+
+### 卸载
+
+- 巨魔版：在 TrollFools 里移除注入即可。
+- 越狱 deb 版：在 Sileo / Zebra 里卸载 `com.wlop.ikundance`，杀掉微信重新打开。
 
 适用：iOS 16.1 已验证（arm64 + arm64e 双架构）。
 
@@ -52,7 +69,3 @@ $TC/ldid -S ikunDance.dylib
 ## License
 
 MIT
-
-## roothide deb
-
-另提供 roothide 版 deb（`com.wlop.ikundance_1.0.5_iphoneos-arm64e.deb`，Architecture: iphoneos-arm64e），roothide 越狱环境用 Sileo/Zebra 安装，注入微信（com.tencent.xin），帧图内嵌无外部依赖。
