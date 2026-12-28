@@ -18,8 +18,9 @@
 // v1.0.2: ghosting/overlap fix - REMOVED viewWillAppear swizzle and the
 // tableFooterView fallback injection entirely (reparenting WeChat footers
 // corrupted its page layout -> text ghosting on 我/聊天/插件 pages).
-// Only path now: wcplugins registerController secondary page. Triple-tap
-// pet still toggles. Registration runs exactly once (single retry chain).
+// v1.0.6: no wcplugins -> fallback row injected into WeChat settings page
+// (NewSettingViewController) via native WCTableViewManager, tap pushes
+// the same secondary page. No footer/reparent, no global VC hook.
 // Drag: full-screen, flush to any edge, >=30pt kept on-screen.
 
 static UIWindow *danceWindow = nil;
@@ -332,7 +333,7 @@ static int danceInstallRetries = 0;
         cell.accessoryView = sw;
     } else {
         cell.textLabel.text = @"版本";
-        cell.detailTextLabel.text = @"1.0.5";
+        cell.detailTextLabel.text = @"1.0.6";
     }
     return cell;
 }
@@ -340,6 +341,80 @@ static int danceInstallRetries = 0;
     [[DancePetController shared] setPetEnabled:sw.isOn];
 }
 @end
+
+
+// ---- Fallback when wcplugins is absent: row in WeChat settings page ----
+// Exact-class swizzle of NewSettingViewController reloadTableData only
+// (NOT UIViewController globally). After original builds its sections we
+// append our own section via WeChat's native WCTableViewManager, the same
+// mechanism wcplugins uses on MoreViewController. No tableFooterView,
+// no reparenting -> no layout ghosting.
+static BOOL danceSettingsHooked = NO;
+static void (*orig_reloadTableData)(id, SEL) = NULL;
+static const void *kIkunSectionKey = &kIkunSectionKey;
+
+static void ikun_openSettings(id self, SEL _cmd) {
+    @try {
+        IkunDanceSettingsViewController *vc = [IkunDanceSettingsViewController new];
+        UINavigationController *nav = [(UIViewController *)self navigationController];
+        if (nav) [nav pushViewController:vc animated:YES];
+    } @catch (__unused NSException *e) {}
+}
+
+static void ikun_reloadTableData(id self, SEL _cmd) {
+    if (orig_reloadTableData) orig_reloadTableData(self, _cmd);
+    @try {
+        id mgr = nil;
+        if ([self respondsToSelector:@selector(tableViewManager)])
+            mgr = [self performSelector:@selector(tableViewManager)];
+        if (!mgr) mgr = [self valueForKey:@"tableViewManager"];
+        Class secCls = NSClassFromString(@"WCTableViewSectionManager");
+        Class cellCls = NSClassFromString(@"WCTableViewCellManager");
+        if (!mgr || !secCls || !cellCls) return;
+        // Idempotent: reloadTableData rebuilds sections, but if a build
+        // keeps them, don't stack duplicate rows. Track section count.
+        NSNumber *last = objc_getAssociatedObject(self, kIkunSectionKey);
+        id sections = nil;
+        @try { sections = [mgr valueForKey:@"sections"]; } @catch (__unused NSException *e) {}
+        NSInteger count = [sections respondsToSelector:@selector(count)] ? [sections count] : -1;
+        if (last && count >= 0 && last.integerValue == count) return;
+        id section = ((id (*)(id, SEL, id, id))objc_msgSend)(secCls,
+            NSSelectorFromString(@"sectionWithHeader:Footer:"), nil, nil);
+        SEL cellSel = NSSelectorFromString(@"normalCellForSel:target:title:rightValue:WithDisclosureIndicator:");
+        id cell = nil;
+        if ([cellCls respondsToSelector:cellSel]) {
+            cell = ((id (*)(id, SEL, SEL, id, id, id, BOOL))objc_msgSend)(cellCls, cellSel,
+                @selector(ikun_openSettings), self, @"ikun跳舞", @"1.0.6", YES);
+        }
+        if (!section || !cell) return;
+        [section performSelector:@selector(addCell:) withObject:cell];
+        [mgr performSelector:@selector(addSection:) withObject:section];
+        if (count >= 0)
+            objc_setAssociatedObject(self, kIkunSectionKey, @(count + 1),
+                                     OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if ([mgr respondsToSelector:@selector(getTableView)]) {
+            UITableView *tv = [mgr performSelector:@selector(getTableView)];
+            [tv reloadData];
+        }
+    } @catch (__unused NSException *e) {}
+}
+
+static void DanceInstallSettingsFallback(void) {
+    if (danceSettingsHooked) return;
+    @try {
+        Class cls = NSClassFromString(@"NewSettingViewController");
+        if (!cls) cls = NSClassFromString(@"SettingViewController");
+        if (!cls) return;
+        // Tap handler on the settings VC itself.
+        class_addMethod(cls, @selector(ikun_openSettings),
+                        (IMP)ikun_openSettings, "v@:");
+        Method m = class_getInstanceMethod(cls, @selector(reloadTableData));
+        if (!m) return;
+        orig_reloadTableData = (void (*)(id, SEL))method_getImplementation(m);
+        method_setImplementation(m, (IMP)ikun_reloadTableData);
+        danceSettingsHooked = YES;
+    } @catch (__unused NSException *e) {}
+}
 
 // Register settings page into wcplugins 插件 list (title + version row,
 // tap pushes our VC). Retry: load order unknown.
@@ -363,16 +438,20 @@ static void DanceRegisterController(int attempt) {
                 // pushPluginController: does NSClassFromString(model.controller)
                 // then [[cls alloc] init]. Passing a VC instance crashed on tap.
                 ((void (*)(id, SEL, id, id, id))objc_msgSend)(mgr, reg,
-                    @"ikun跳舞", @"1.0.5",
+                    @"ikun跳舞", @"1.0.6",
                     NSStringFromClass([IkunDanceSettingsViewController class]));
                 danceRegistered = YES;
                 return;
             }
         }
     } @catch (__unused NSException *e) {}
+    if (attempt == 3 && !NSClassFromString(@"WCPluginsMgr"))
+        DanceInstallSettingsFallback(); // no wcplugins: settings-page row
     if (attempt < 10) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{ DanceRegisterController(attempt + 1); });
+    } else if (!danceRegistered) {
+        DanceInstallSettingsFallback();
     }
 }
 

@@ -1,6 +1,6 @@
 # ikun跳舞
 
-微信桌宠插件，by Wlop。版本 1.0.5。
+微信桌宠插件，by Wlop。版本 1.0.6。
 
 > 本插件以及源码全部开源免费使用，如果付费就是被骗了。
 
@@ -11,7 +11,7 @@
 - 二指捏合缩放（0.6x–2.5x），大小记忆
 - 双击变小 / 恢复（不透明）
 - 长按隐藏 10 秒后自动回来
-- 注册进 wcplugins「插件」列表：显示「ikun跳舞 1.0.5」，点击进入二级页开关，默认关闭，拨动实时显隐
+- 开关入口：装了 wcplugins 时注册进「插件」列表显示「ikun跳舞 1.0.6」；没装 wcplugins 时自动兜底注入微信「设置」页一行「ikun跳舞 1.0.6」。点击进入二级页开关，默认关闭，拨动实时显隐
 
 ## 安装
 
@@ -20,18 +20,18 @@
 1. 需要巨魔 TrollStore + TrollFools 注入工具。
 2. 用 TrollFools 把编译好的 `ikunDance.dylib` 注入微信。
 3. 杀掉微信重新打开。
-4. 开关在「我 → 插件 → ikun跳舞」二级页里（需要先注入 wcplugins 插件收纳，开关才会出现在插件列表；没有 wcplugins 时三击桌宠也可开关）。
+4. 开关在「我 → 插件 → ikun跳舞」二级页里（需 wcplugins）；没装 wcplugins 时开关入口自动出现在微信「我 → 设置」页的「ikun跳舞」一行，点击进入二级页。三击桌宠也可开关。
 
 ### 方式二：越狱打包 deb
 
 越狱环境也可打包成 deb 使用，按环境选对应架构：
 
 - rootless 越狱：`iphoneos-arm64` 版 deb
-- roothide 越狱：`iphoneos-arm64e` 版 deb（如 `com.wlop.ikundance_1.0.5_iphoneos-arm64e.deb`）
+- roothide 越狱：`iphoneos-arm64e` 版 deb（如 `com.wlop.ikundance_1.0.6_iphoneos-arm64e.deb`）
 
 1. 把 deb 传到手机，用 Sileo / Zebra / Filza 打开安装。
 2. 杀掉微信重新打开。
-3. 开关同样在「我 → 插件 → ikun跳舞」二级页里（需要 wcplugins 插件收纳；没有 wcplugins 时三击桌宠也可开关）。
+3. 开关同样在插件列表二级页里（需 wcplugins）；没装 wcplugins 时自动兜底到微信「设置」页「ikun跳舞」一行。三击桌宠也可开关。
 
 ### 卸载
 
